@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback Form</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="email"],
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group input[type="email"]:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .rating-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .rating-btn {
+            width: 45px;
+            height: 45px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .rating-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .rating-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .checkbox-group,
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checkbox-item,
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-item input[type="checkbox"],
+        .radio-item input[type="radio"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .checkbox-item label,
+        .radio-item label {
+            cursor: pointer;
+            margin: 0;
+            font-weight: 400;
+        }
+
+        .respondent-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+        }
+
+        .respondent-info .form-group {
+            margin-bottom: 15px;
+        }
+
+        .respondent-info .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .respondent-info label {
+            font-size: 13px;
+        }
+
+        .respondent-info input {
+            font-size: 13px;
+            padding: 10px;
+        }
+
+        .anonymous-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            background: #ddd;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #667eea;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 24px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-reset:hover {
+            background: #e0e0e0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c33;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3c3;
+        }
+
+        .success-message {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .success-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .success-message h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .success-message p {
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .rating-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading form...</p>
+        </div>
+
+        <div id="form-container" style="display: none;">
+            <div class="header">
+                <h1 id="form-title">Feedback Form</h1>
+                <p id="form-description"></p>
+            </div>
+
+            <div id="error-message"></div>
+
+            <form id="feedback-form">
+                <!-- Respondent Info Section -->
+                <div class="respondent-info">
+                    <div class="form-group">
+                        <label for="respondent-name">Your Name</label>
+                        <input type="text" id="respondent-name" placeholder="Enter your name (optional)">
+                    </div>
+                    <div class="form-group">
+                        <label for="respondent-email">Your Email</label>
+                        <input type="email" id="respondent-email" placeholder="Enter your email (optional)">
+                    </div>
+                    <div class="anonymous-toggle">
+                        <label for="anonymous-toggle">Submit anonymously</label>
+                        <div class="toggle-switch" id="anonymous-toggle"></div>
+                    </div>
+                </div>
+
+                <!-- Questions will be inserted here -->
+                <div id="questions-container"></div>
+
+                <!-- Buttons -->
+                <div class="button-group">
+                    <button type="reset" class="btn-reset">Clear</button>
+                    <button type="submit" class="btn-submit">Submit Response</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="success-container" style="display: none;">
+            <div class="success-message">
+                <div class="success-icon">✅</div>
+                <h2>Thank You!</h2>
+                <p>Your response has been submitted successfully.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://gtkjfjocfkfgqvrpjblv.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0a2pmanBjZmtmZ3F2cnBqYmx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjkzNDI0NzcsImV4cCI6MTc2MDg3ODQ3N30.Ej0Ej0Ej0Ej0Ej0Ej0Ej0Ej0Ej0Ej0Ej0Ej0';
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let formData = null;
+        let isAnonymous = false;
+
+        // Get form_id from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const formId = urlParams.get('form_id');
+
+        if (!formId) {
+            showError('No form ID provided. Please check the link.');
+        } else {
+            loadForm();
+        }
+
+        async function loadForm() {
+            try {
+                const { data, error } = await supabase
+                    .from('feedback_forms')
+                    .select('*')
+                    .eq('id', formId)
+                    .eq('is_public', true)
+                    .single();
+
+                if (error || !data) {
+                    showError('Form not found or is not publicly available.');
+                    return;
+                }
+
+                formData = data;
+                renderForm();
+            } catch (error) {
+                showError('Error loading form: ' + error.message);
+            }
+        }
+
+        function renderForm() {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('form-container').style.display = 'block';
+
+            document.getElementById('form-title').textContent = formData.title;
+            document.getElementById('form-description').textContent = formData.description || '';
+
+            const questionsContainer = document.getElementById('questions-container');
+            questionsContainer.innerHTML = '';
+
+            formData.questions.forEach((question, index) => {
+                const questionDiv = createQuestionElement(question, index);
+                questionsContainer.appendChild(questionDiv);
+            });
+
+            // Setup anonymous toggle
+            const anonymousToggle = document.getElementById('anonymous-toggle');
+            anonymousToggle.addEventListener('click', () => {
+                isAnonymous = !isAnonymous;
+                anonymousToggle.classList.toggle('active');
+            });
+
+            // Setup form submission
+            document.getElementById('feedback-form').addEventListener('submit', submitForm);
+        }
+
+        function createQuestionElement(question, index) {
+            const div = document.createElement('div');
+            div.className = 'form-group';
+            div.id = `question-${question.id}`;
+
+            const label = document.createElement('label');
+            label.textContent = question.text;
+            if (question.required) {
+                const span = document.createElement('span');
+                span.className = 'required';
+                span.textContent = ' *';
+                label.appendChild(span);
+            }
+            div.appendChild(label);
+
+            switch (question.type) {
+                case 'short-text':
+                    const shortInput = document.createElement('input');
+                    shortInput.type = 'text';
+                    shortInput.name = question.id;
+                    shortInput.placeholder = question.placeholder || '';
+                    shortInput.required = question.required;
+                    div.appendChild(shortInput);
+                    break;
+
+                case 'long-text':
+                    const textarea = document.createElement('textarea');
+                    textarea.name = question.id;
+                    textarea.placeholder = question.placeholder || '';
+                    textarea.required = question.required;
+                    div.appendChild(textarea);
+                    break;
+
+                case 'multiple-choice':
+                    const radioGroup = document.createElement('div');
+                    radioGroup.className = 'radio-group';
+                    question.options.forEach(option => {
+                        const radioItem = document.createElement('div');
+                        radioItem.className = 'radio-item';
+
+                        const radio = document.createElement('input');
+                        radio.type = 'radio';
+                        radio.name = question.id;
+                        radio.value = option;
+                        radio.required = question.required;
+
+                        const optionLabel = document.createElement('label');
+                        optionLabel.textContent = option;
+
+                        radioItem.appendChild(radio);
+                        radioItem.appendChild(optionLabel);
+                        radioGroup.appendChild(radioItem);
+                    });
+                    div.appendChild(radioGroup);
+                    break;
+
+                case 'rating':
+                    const ratingGroup = document.createElement('div');
+                    ratingGroup.className = 'rating-group';
+                    const scale = question.scale || 5;
+                    for (let i = 1; i <= scale; i++) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'rating-btn';
+                        btn.textContent = i;
+                        btn.dataset.value = i;
+                        btn.dataset.questionId = question.id;
+                        btn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            document.querySelectorAll(`[data-question-id="${question.id}"]`).forEach(b => {
+                                b.classList.remove('active');
+                            });
+                            btn.classList.add('active');
+                            // Store value in hidden input
+                            let hiddenInput = document.querySelector(`input[name="${question.id}"][type="hidden"]`);
+                            if (!hiddenInput) {
+                                hiddenInput = document.createElement('input');
+                                hiddenInput.type = 'hidden';
+                                hiddenInput.name = question.id;
+                                div.appendChild(hiddenInput);
+                            }
+                            hiddenInput.value = i;
+                        });
+                        ratingGroup.appendChild(btn);
+                    }
+                    div.appendChild(ratingGroup);
+                    break;
+            }
+
+            return div;
+        }
+
+        async function submitForm(e) {
+            e.preventDefault();
+
+            const submitBtn = document.querySelector('.btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                const formElement = document.getElementById('feedback-form');
+                const formDataObj = new FormData(formElement);
+
+                const responses = {};
+                formData.questions.forEach(question => {
+                    const value = formDataObj.get(question.id);
+                    responses[question.id] = value || null;
+                });
+
+                const respondentName = document.getElementById('respondent-name').value;
+                const respondentEmail = document.getElementById('respondent-email').value;
+
+                const { error } = await supabase
+                    .from('feedback_responses')
+                    .insert([{
+                        form_id: formId,
+                        responses: responses,
+                        respondent_name: isAnonymous ? 'Anonymous' : respondentName || 'Anonymous',
+                        respondent_email: isAnonymous ? null : respondentEmail || null,
+                        is_anonymous: isAnonymous,
+                        source: 'custom-form',
+                        form_type: 'custom'
+                    }]);
+
+                if (error) {
+                    throw error;
+                }
+
+                // Show success message
+                document.getElementById('form-container').style.display = 'none';
+                document.getElementById('success-container').style.display = 'block';
+
+            } catch (error) {
+                showError('Error submitting form: ' + error.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Response';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.innerHTML = `<div class="error">${message}</div>`;
+            document.getElementById('loading').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
+
